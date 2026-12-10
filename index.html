@@ -9,8 +9,8 @@
   *{box-sizing:border-box} html{color-scheme:light}
   body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
   header{padding:16px 26px;border-bottom:1px solid var(--line);background:#fff;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-  header h1{font-size:19px;margin:0} header p{margin:0;color:var(--muted);font-size:13px}
-  .toggle{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:13px;background:var(--tealbg);color:var(--teal);padding:6px 12px;border-radius:999px}
+  header h1{font-size:19px;margin:0} header > div:first-child{margin-right:auto} header p{margin:0;color:var(--muted);font-size:13px}
+  .toggle{display:flex;gap:8px;align-items:center;font-size:13px;background:var(--tealbg);color:var(--teal);padding:6px 12px;border-radius:999px}
   .toggle input{accent-color:var(--teal)}
   main{display:grid;grid-template-columns:360px 1fr;min-height:calc(100vh - 70px)}
   aside{border-right:1px solid var(--line);background:#fff;overflow:auto;max-height:calc(100vh - 70px)}
@@ -62,6 +62,15 @@
   .bars div{display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0} .bars span.b{height:14px;background:var(--teal);border-radius:3px} .bars span.l{width:130px;color:var(--muted)}
   .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px} .kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px} .kpi b{display:block;font-size:22px} .kpi span{font-size:12.5px;color:var(--muted)}
   .stock{border-radius:8px;padding:10px 12px;font-size:14px;margin-bottom:6px} .in{background:var(--tealbg)} .low{background:var(--amberbg)} .out{background:var(--redbg)}
+  .howlink{font-size:13.5px;color:var(--teal);font-weight:600;background:none;border:1px solid var(--teal);border-radius:999px;padding:5px 12px}
+  .howlink:hover{background:var(--tealbg)}
+  .overlay{position:fixed;inset:0;background:rgba(10,25,28,.45);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto;z-index:50}
+  .overlay.open{display:flex}
+  .modal{background:#fff;border-radius:14px;max-width:680px;width:100%;padding:24px 28px;box-shadow:0 20px 60px rgba(0,0,0,.25);position:relative}
+  .modal h2{margin:0 0 4px;font-size:21px} .modal h4{margin:18px 0 6px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--teal)}
+  .modal p,.modal li{font-size:14.5px;line-height:1.55} .modal ol,.modal ul{padding-left:20px;margin:4px 0}
+  .modal .close{position:absolute;top:14px;right:14px;background:#fff;color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:4px 10px}
+  .flow{display:flex;gap:6px;align-items:stretch;flex-wrap:wrap;margin:6px 0} .flow div{flex:1;min-width:110px;background:var(--tealbg);border-radius:8px;padding:8px 10px;font-size:13px} .flow b{display:block;color:var(--teal)}
   @media (max-width:900px){main{grid-template-columns:1fr}aside,section.detail{max-height:none}.grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -71,7 +80,8 @@
     <h1>Pharmacy enquiry triage · concept</h1>
     <p>Built by Liam Repiso. Fictional wholesaler, pharmacies and data. Not affiliated with any real company. AI reads each message; fixed rules decide where it goes.</p>
   </div>
-  <label class="toggle"><input type="checkbox" id="draftMode" checked> Every reply is a draft a person approves</label>
+  <button class="howlink" id="howBtn" type="button">How this works</button>
+  <label class="toggle" style="margin-left:0"><input type="checkbox" id="draftMode" checked> Every reply is a draft a person approves</label>
 </header>
 <main>
   <aside>
@@ -82,7 +92,44 @@
   <section class="detail" id="detail"></section>
 </main>
 
+<div class="overlay" id="howOverlay" role="dialog" aria-modal="true" aria-labelledby="howTitle">
+  <div class="modal">
+    <button class="close" id="howClose" type="button" aria-label="Close">✕ Close</button>
+    <h2 id="howTitle">How this works</h2>
+    <p class="note">A concept built by Liam Repiso. The wholesaler, pharmacies, accounts and messages are all made up.</p>
+
+    <h4>The problem</h4>
+    <p>A medicine wholesaler's customer-service inbox mixes very different requests: a patient who needs medicine today, missing or damaged stock, invoice questions, new pharmacies, and supplier marketing. Messages often leave out key details like the account number. Sorting it by hand is slow, and urgent requests can get stuck in the queue.</p>
+
+    <h4>What it does</h4>
+    <div class="flow">
+      <div><b>1. AI reads</b>Claude pulls the facts out of each message: pharmacy, account, order, products, urgency.</div>
+      <div><b>2. Account check</b>Matches the message to the right pharmacy account. Unsure? A person confirms.</div>
+      <div><b>3. Rules route it</b>Fixed rules send it to the right team. Urgent patient needs go straight to a person.</div>
+      <div><b>4. Act</b>Alerts the team and drafts a reply asking only for what's missing.</div>
+    </div>
+    <p>The AI only <b>reads</b>. Plain, fixed rules make every decision, so it's predictable and easy to check. A person approves every reply, and replies never promise stock, delivery times, credits or prices.</p>
+
+    <h4>How to use it</h4>
+    <ol>
+      <li>Press <b>▶ Run triage on the inbox</b> and watch the 11 sample messages get sorted and tagged.</li>
+      <li><b>Click any message</b> to see what the AI pulled out, where it went and why, the account check, a stock check, the alert to the team and the draft reply.</li>
+      <li>Try the <b>Oakfield Chemist</b> message (an urgent patient need) and the second <b>Riverside Pharmacy</b> message (a duplicate that gets linked to the first).</li>
+      <li>Open the <b>Data &amp; quality</b> tab for data-quality figures, charts, example SQL queries on the triaged data, and <b>Export to CSV</b>.</li>
+      <li>The team tabs (<b>Urgent</b>, <b>Customer Service</b>, …) show what each team receives.</li>
+      <li>Back on <b>Inbox</b>, press <b>✓ Run tests</b> to check every message is handled as expected.</li>
+      <li>On any message, <b>Show AI output</b> reveals the raw data the AI returned, and you can edit and <b>Approve and send</b> a draft reply.</li>
+    </ol>
+    <p class="note">The sample AI readings were generated in advance by Claude using the prompt in this page; the account check, routing, replies, data view and tests all run live. <b>Reset</b> starts again.</p>
+  </div>
+</div>
+
 <script>
+/* ---------- "How this works" popup ---------- */
+(()=>{const o=document.getElementById("howOverlay"),open=()=>{o.classList.add("open");document.getElementById("howClose").focus();},close=()=>o.classList.remove("open");
+document.getElementById("howBtn").onclick=open; document.getElementById("howClose").onclick=close;
+o.addEventListener("click",e=>{if(e.target===o)close();}); document.addEventListener("keydown",e=>{if(e.key==="Escape")close();});})();
+
 /* ---------- Teams (assumed) ---------- */
 const TEAMS = {
   urgent:  { name:"Urgent desk",        desc:"same-day, patient-critical requests" },
