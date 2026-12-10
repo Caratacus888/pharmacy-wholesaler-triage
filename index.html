@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pharmacy enquiry triage – concept</title>
+<style>
+  :root{--ink:#132126;--muted:#5b6a70;--line:#e2e7ea;--bg:#f5f7f8;--card:#fff;--teal:#0e6e6e;--tealbg:#e3f3f2;--amber:#9a5b00;--amberbg:#fdf1dc;--red:#a1261b;--redbg:#fbe9e7;--grey:#6b7280;--greybg:#eef0f1;--blue:#1d4f91;--bluebg:#e7eef9;--purple:#5b3fa0;--purplebg:#efeafb}
+  *{box-sizing:border-box} html{color-scheme:light}
+  body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+  header{padding:16px 26px;border-bottom:1px solid var(--line);background:#fff;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  header h1{font-size:19px;margin:0} header p{margin:0;color:var(--muted);font-size:13px}
+  .toggle{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:13px;background:var(--tealbg);color:var(--teal);padding:6px 12px;border-radius:999px}
+  .toggle input{accent-color:var(--teal)}
+  main{display:grid;grid-template-columns:360px 1fr;min-height:calc(100vh - 70px)}
+  aside{border-right:1px solid var(--line);background:#fff;overflow:auto;max-height:calc(100vh - 70px)}
+  .inboxhead{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .inboxhead b{font-size:14px}
+  button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--teal);background:var(--teal);color:#fff;padding:7px 12px;font-size:13.5px}
+  button.ghost{background:#fff;color:var(--teal)} button:disabled{opacity:.5;cursor:default}
+  .tabs{display:flex;gap:4px;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .tabs button{background:#fff;color:var(--ink);border-color:var(--line);padding:4px 9px;font-size:12.5px}
+  .tabs button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .msg{padding:12px 18px;border-bottom:1px solid var(--line);cursor:pointer} .msg:hover{background:#fafbfb} .msg.active{background:var(--tealbg)}
+  .msg .from{font-weight:600;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+  .msg .from span{font-weight:400;color:var(--muted);font-size:12px;white-space:nowrap}
+  .msg .subj{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .msg .tags{margin-top:5px;display:flex;gap:5px;flex-wrap:wrap}
+  .msg.fresh{animation:flash 1s} @keyframes flash{from{background:#d6efed}to{background:transparent}}
+  .tag{font-size:11.5px;padding:2px 8px;border-radius:999px;background:var(--greybg);color:var(--grey);font-weight:600}
+  .t-urgent{background:var(--redbg);color:var(--red)} .t-cs{background:var(--tealbg);color:var(--teal)} .t-ret{background:var(--purplebg);color:var(--purple)}
+  .t-acc{background:var(--bluebg);color:var(--blue)} .t-new{background:#e6f4e4;color:#2d6a2a} .t-check{background:var(--amberbg);color:var(--amber)}
+  section.detail{padding:22px 26px;overflow:auto;max-height:calc(100vh - 70px)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .card h3{margin:0 0 10px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .full{grid-column:1/-1}
+  pre.raw{white-space:pre-wrap;font:13.5px/1.55 ui-monospace,Menlo,Consolas,monospace;margin:0;background:#fbfcfc;border-radius:8px;padding:12px;border:1px solid var(--line)}
+  dl{display:grid;grid-template-columns:140px 1fr;gap:4px 12px;margin:0;font-size:14px} dt{color:var(--muted)} dd{margin:0}
+  .missing{color:var(--amber);font-weight:600}
+  .decision{font-size:17px;font-weight:700;margin:0 0 6px} .why{color:var(--muted);font-size:13.5px;margin:0}
+  ol.steps{margin:0;padding-left:20px;font-size:14px} ol.steps li{margin:3px 0}
+  .draft{white-space:pre-wrap;font-size:14px;background:#fbfcfc;border:1px dashed #c6d3d6;border-radius:8px;padding:12px;width:100%;font-family:inherit}
+  textarea.draft{min-height:190px}
+  .draftbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:13px}
+  .alert{background:#eaf2fb;border-radius:12px;padding:10px 12px;font-size:14px;border-left:4px solid var(--blue)}
+  .sent{background:var(--tealbg);color:var(--teal);border-radius:8px;padding:8px 12px;font-size:13.5px;margin-top:8px}
+  .banner{background:var(--teal);color:#fff;border-radius:12px;padding:12px 16px;margin-bottom:14px}
+  .banner b{font-size:17px}
+  .runbar,.btnrow{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+  .stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:13px;color:var(--muted)} .stat b{display:block;font-size:20px;color:var(--ink)}
+  .note{font-size:12.5px;color:var(--muted)}
+  .ok{color:var(--teal);font-weight:600}.maybe{color:var(--amber);font-weight:600}.no{color:var(--grey);font-weight:600}
+  table.tests{border-collapse:collapse;width:100%;font-size:13.5px} table.tests th,table.tests td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  .pass{color:var(--teal);font-weight:700}.fail{color:var(--red);font-weight:700}
+  details.ai summary{cursor:pointer;color:var(--teal);font-size:13.5px;font-weight:600}
+  details.ai pre{white-space:pre-wrap;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;background:#10201f;color:#d6efed;border-radius:8px;padding:12px;margin:8px 0 0;max-height:360px;overflow:auto}
+  textarea.own{width:100%;min-height:120px;font:inherit;border:1px solid var(--line);border-radius:8px;padding:10px}
+  @media (max-width:900px){main{grid-template-columns:1fr}aside,section.detail{max-height:none}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Pharmacy enquiry triage · concept</h1>
+    <p>Built by Liam Repiso. Fictional wholesaler, pharmacies and data. Not affiliated with any real company. AI reads each message; fixed rules decide where it goes.</p>
+  </div>
+  <label class="toggle"><input type="checkbox" id="draftMode" checked> Every reply is a draft a person approves</label>
+</header>
+<main>
+  <aside>
+    <div class="inboxhead"><b>customerservice@ inbox</b><button class="ghost" id="addBtn" type="button">+ Try your own</button></div>
+    <div class="tabs" id="tabs"></div>
+    <div id="inbox"></div>
+  </aside>
+  <section class="detail" id="detail"></section>
+</main>
+
+<script>
+/* ---------- Teams (assumed) ---------- */
+const TEAMS = {
+  urgent:  { name:"Urgent desk",        desc:"same-day, patient-critical requests" },
+  cs:      { name:"Customer Service",   desc:"deliveries, missing items, product questions" },
+  returns: { name:"Returns & Credits",  desc:"damaged, wrong or short-dated stock" },
+  accounts:{ name:"Accounts",           desc:"invoices and payments" },
+  newacc:  { name:"New Accounts",       desc:"pharmacies wanting to open an account" },
+  review:  { name:"Team leader review", desc:"anything the system isn't sure about" }
+};
+
+/* ---------- Mock customer account records ---------- */
+const ACCOUNTS = [
+  { id:"A-40213", name:"Riverside Pharmacy",       domain:"riversidepharmacy.co.uk",  postcode:"L18 2HD" },
+  { id:"A-40877", name:"Oakfield Chemist",         domain:"oakfieldchemist.co.uk",    postcode:"WA7 1PR" },
+  { id:"A-41502", name:"Heathview Pharmacy",       domain:"heathviewpharmacy.co.uk",  postcode:"CH2 3AF" },
+  { id:"A-42019", name:"Marsh Lane Pharmacy",      domain:"marshlanepharmacy.co.uk",  postcode:"M20 4TQ" },
+  { id:"A-43110", name:"Kingsway Health Pharmacy", domain:"kingswayhealth.co.uk",     postcode:"PR8 1QB" }
+];
+const FREE_MAIL=["gmail.com","outlook.com","hotmail.com","hotmail.co.uk","yahoo.co.uk","icloud.com","btinternet.com","live.co.uk"];
+
+/* ---------- Sample inbox (fictional) ---------- */
+const INBOX = [
+ {id:1,received:"2026-12-10T08:14",from:"Riverside Pharmacy <orders@riversidepharmacy.co.uk>",subject:"Missing item from this morning's delivery",
+  body:`Hi,\n\nAccount A-40213. Our delivery this morning (order ORD-551902) was short. We ordered 3 packs of amoxicillin 500mg capsules but only 1 arrived. Everything else was fine.\n\nCan you send the other 2?\n\nThanks,\nPriya – Riverside Pharmacy`},
+ {id:2,received:"2026-12-10T09:02",from:"Oakfield Chemist <dispensary@oakfieldchemist.co.uk>",subject:"URGENT – patient needs insulin today",
+  body:`Hello,\n\nWe have a patient who needs their insulin pens today and we've run out. Is there any way to get 2 boxes on this afternoon's delivery? Our account is A-40877.\n\nPlease call me on 01928 496 210.\n\nMark, Pharmacist`},
+ {id:3,received:"2026-12-10T09:20",from:"Heathview Pharmacy <manager@heathviewpharmacy.co.uk>",subject:"Invoice charged twice?",
+  body:`Hi,\n\nI think invoice INV-88213 has been taken from our account twice this month. Could someone check please?\n\nSam\nHeathview Pharmacy`},
+ {id:4,received:"2026-12-10T09:45",from:"Marsh Lane Pharmacy <hello@marshlanepharmacy.co.uk>",subject:"Damaged stock in delivery",
+  body:`Hi team,\n\nTwo boxes of paracetamol 500mg tablets arrived crushed and the packs are damaged, so we can't sell them. Order ORD-552310. Photos attached. How do we return them?\n\nThanks,\nJo – Marsh Lane`},
+ {id:5,received:"2026-12-10T10:05",from:"Kingsway Health Pharmacy <info@kingswayhealth.co.uk>",subject:"Short-dated stock received",
+  body:`Hello,\n\nWe've received 10 packs of omeprazole 20mg that expire at the end of next month, which is too short for us. Order ORD-552044, account A-43110. Can we send these back?\n\nKind regards,\nAisha`},
+ {id:6,received:"2026-12-10T10:30",from:"Tom Hughes <tom@hughespharmacy.co.uk>",subject:"Opening a new pharmacy – setting up an account",
+  body:`Hi,\n\nI'm opening a new independent pharmacy in Warrington in February and would like to set up an account with you for regular deliveries. What do you need from me?\n\nTom Hughes\nHughes Pharmacy (opening Feb 2027)`},
+ {id:7,received:"2026-12-10T10:41",from:"MedPack Supplies <news@medpack-supplies.com>",subject:"New range of dispensing bags – 15% off",
+  body:`Dear customer,\n\nIntroducing our new eco dispensing bags. 15% off your first order this month!\n\nUnsubscribe`},
+ {id:8,received:"2026-12-10T11:02",from:"Riverside Pharmacy <riversidepharm.locum@gmail.com>",subject:"Delivery hasn't arrived",
+  body:`Hi, I'm the locum at Riverside Pharmacy today. Our delivery hasn't arrived yet and it's usually here by now. Can you check where it is?\n\nThanks, Dan`},
+ {id:9,received:"2026-12-10T11:15",from:"Website contact form <noreply@wholesaler.example>",subject:"New contact form submission",
+  body:`Name: S Patel\nEmail: spatel.pharm@outlook.com\nMessage: wrong items again`},
+ {id:10,received:"2026-12-10T11:30",from:"Heathview Pharmacy <manager@heathviewpharmacy.co.uk>",subject:"Price for cetirizine?",
+  body:`Hi,\n\nWhat's your current price for cetirizine 10mg tablets, packs of 30? We'd like to order 20 packs if it's competitive.\n\nSam`}
+];
+
+/* ---------- What the AI step returned for each sample ----------
+   Generated by Claude using EXTRACT_PROMPT below. "Try your own" runs it live. */
+const PRE = {
+ 1:{category:"delivery_issue",pharmacy:{name:"Riverside Pharmacy",account_number:"A-40213",postcode:null},contact:{name:"Priya",email:"orders@riversidepharmacy.co.uk",phone:null},order_reference:"ORD-551902",products:[{name:"Amoxicillin 500mg capsules",quantity:"2 packs missing (3 ordered, 1 received)"}],patient_urgent:false,asks_for_price:false,summary:"Two packs of amoxicillin missing from this morning's delivery.",topic:"the missing amoxicillin from order ORD-551902",confidence:0.95},
+ 2:{category:"urgent_patient_need",pharmacy:{name:"Oakfield Chemist",account_number:"A-40877",postcode:null},contact:{name:"Mark",email:"dispensary@oakfieldchemist.co.uk",phone:"01928 496 210"},order_reference:null,products:[{name:"Insulin pens",quantity:"2 boxes"}],patient_urgent:true,asks_for_price:false,summary:"Patient needs insulin pens today; pharmacy has run out.",topic:"the insulin pens your patient needs today",confidence:0.97},
+ 3:{category:"invoice_query",pharmacy:{name:"Heathview Pharmacy",account_number:null,postcode:null},contact:{name:"Sam",email:"manager@heathviewpharmacy.co.uk",phone:null},order_reference:"INV-88213",products:[],patient_urgent:false,asks_for_price:false,summary:"Invoice INV-88213 may have been taken twice.",topic:"invoice INV-88213",confidence:0.94},
+ 4:{category:"returns_credit",pharmacy:{name:"Marsh Lane Pharmacy",account_number:null,postcode:null},contact:{name:"Jo",email:"hello@marshlanepharmacy.co.uk",phone:null},order_reference:"ORD-552310",products:[{name:"Paracetamol 500mg tablets",quantity:"2 boxes damaged"}],patient_urgent:false,asks_for_price:false,summary:"Two boxes of paracetamol arrived damaged; wants to return them.",topic:"the damaged paracetamol from order ORD-552310",confidence:0.95},
+ 5:{category:"returns_credit",pharmacy:{name:"Kingsway Health Pharmacy",account_number:"A-43110",postcode:null},contact:{name:"Aisha",email:"info@kingswayhealth.co.uk",phone:null},order_reference:"ORD-552044",products:[{name:"Omeprazole 20mg",quantity:"10 packs, short expiry"}],patient_urgent:false,asks_for_price:false,summary:"Received short-dated omeprazole; wants to return it.",topic:"the short-dated omeprazole from order ORD-552044",confidence:0.93},
+ 6:{category:"new_account",pharmacy:{name:"Hughes Pharmacy",account_number:null,postcode:null},contact:{name:"Tom Hughes",email:"tom@hughespharmacy.co.uk",phone:null},order_reference:null,products:[],patient_urgent:false,asks_for_price:false,summary:"New independent pharmacy opening in Warrington wants an account.",topic:"opening an account for Hughes Pharmacy",confidence:0.96},
+ 7:{category:"marketing",pharmacy:{name:null,account_number:null,postcode:null},contact:{name:null,email:"news@medpack-supplies.com",phone:null},order_reference:null,products:[],patient_urgent:false,asks_for_price:false,summary:"Supplier promotion for dispensing bags.",topic:null,confidence:0.99},
+ 8:{category:"delivery_issue",pharmacy:{name:"Riverside Pharmacy",account_number:null,postcode:null},contact:{name:"Dan",email:"riversidepharm.locum@gmail.com",phone:null},order_reference:null,products:[],patient_urgent:false,asks_for_price:false,summary:"Today's delivery hasn't arrived; locum asking where it is.",topic:"today's delivery to Riverside Pharmacy",confidence:0.9},
+ 9:{category:"delivery_issue",pharmacy:{name:null,account_number:null,postcode:null},contact:{name:"S Patel",email:"spatel.pharm@outlook.com",phone:null},order_reference:null,products:[],patient_urgent:false,asks_for_price:false,summary:"Says they received the wrong items again; no other details.",topic:"the wrong items you received",confidence:0.55},
+ 10:{category:"product_query",pharmacy:{name:"Heathview Pharmacy",account_number:null,postcode:null},contact:{name:"Sam",email:"manager@heathviewpharmacy.co.uk",phone:null},order_reference:null,products:[{name:"Cetirizine 10mg tablets (30)",quantity:"20 packs"}],patient_urgent:false,asks_for_price:true,summary:"Asking for the current price of cetirizine before ordering 20 packs.",topic:"cetirizine 10mg tablets",confidence:0.92}
+};
+const ORIG = JSON.parse(JSON.stringify(PRE));
+
+/* Expected outcomes: the test suite checks the pipeline against these */
+const EXPECTED = {
+ 1:{kind:"cs",acct:"match",flag:false}, 2:{kind:"urgent",acct:"match",flag:false}, 3:{kind:"accounts",acct:"match",flag:false},
+ 4:{kind:"returns",acct:"match",flag:false}, 5:{kind:"returns",acct:"match",flag:false}, 6:{kind:"newacc",acct:"none",flag:false},
+ 7:{kind:"filed",acct:null,flag:false}, 8:{kind:"cs",acct:"possible",flag:true}, 9:{kind:"cs",acct:"none",flag:true}, 10:{kind:"cs",acct:"match",flag:false}
+};
+
+const EXTRACT_PROMPT = `You read messages arriving in the customer-service inbox of a UK pharmaceutical wholesaler that supplies medicines to community pharmacies. Messages may be emails or website form submissions.
+Return ONLY a JSON object with exactly these keys:
+category: one of urgent_patient_need | delivery_issue | returns_credit | invoice_query | new_account | product_query | marketing | other
+  (urgent_patient_need = a patient needs a medicine today or very soon; delivery_issue = missing, wrong or late items; returns_credit = damaged, wrong or short-dated stock to send back; invoice_query = invoices or payments; new_account = a pharmacy wanting to open an account; product_query = availability or price questions; marketing = supplier promotions)
+pharmacy: {name, account_number, postcode}  (null where not stated)
+contact: {name, email, phone}
+order_reference: string or null (order or invoice number)
+products: list of {name, quantity}
+patient_urgent: true | false
+asks_for_price: true | false
+summary: one sentence
+topic: a short phrase that completes "Thank you for your message about ..."
+confidence: 0 to 1
+Never invent details that are not in the message.`;
+
+/* ---------- Business rules (deterministic, auditable) ---------- */
+function norm(s){return (s||"").toLowerCase().replace(/\b(ltd|limited|the|pharmacy|chemist|health)\b/g,"").replace(/[^a-z0-9]/g,"")}
+function accountCheck(x){
+  const acct=(x.pharmacy.account_number||"").toUpperCase(), email=(x.contact.email||"").toLowerCase(), domain=email.split("@")[1]||"";
+  if(acct){ const a=ACCOUNTS.find(a=>a.id===acct); if(a) return {result:"match",acct:a,how:`account number ${acct}`}; }
+  if(domain && !FREE_MAIL.includes(domain)){ const a=ACCOUNTS.find(a=>a.domain===domain); if(a) return {result:"match",acct:a,how:`pharmacy email domain (${domain})`}; }
+  const n=norm(x.pharmacy.name);
+  if(n){ const a=ACCOUNTS.find(a=>norm(a.name)===n); if(a) return {result:"possible",acct:a,how:"pharmacy name only (sent from a personal email address with no account number)"}; }
+  return {result:"none",how:"no match on account number, email domain or pharmacy name"};
+}
+const NEED = {
+  delivery_issue:["account","order","products"],
+  returns_credit:["account","order","products"],
+  invoice_query:["account","order"],
+  product_query:["account"],
+  urgent_patient_need:["account","products"]
+};
+const MISSING_LABELS={account:"your account number",order:"the order or invoice number",products:"the product names and quantities"};
+function missingDetails(x,cc){
+  const need=NEED[x.category]||[], m=[];
+  if(need.includes("account") && !(cc&&cc.result==="match")) m.push("account");
+  if(need.includes("order") && !x.order_reference) m.push("order");
+  if(need.includes("products") && !(x.products&&x.products.length)) m.push("products");
+  return m;
+}
+function route(x){
+  if(["marketing","other"].includes(x.category)) return {kind:"filed",team:null,label:"Filed: supplier marketing",why:"Not a customer request. Filed out of the way; nobody is disturbed."};
+  const cc = x.category==="new_account" ? {result:"none",how:"new pharmacy, so no account expected yet"} : accountCheck(x);
+  const map={urgent_patient_need:"urgent",delivery_issue:"cs",returns_credit:"returns",invoice_query:"accounts",new_account:"newacc",product_query:"cs"};
+  const kind = x.patient_urgent ? "urgent" : (map[x.category]||"cs");
+  const whyMap={urgent:"A patient needs medicine soon, so it always goes straight to a person on the Urgent desk, never just a queue.",cs:"Delivery and product questions go to Customer Service.",returns:"Damaged, wrong or short-dated stock goes to Returns & Credits.",accounts:"Invoice and payment questions go to Accounts.",newacc:"A pharmacy wanting to open an account goes to New Accounts."};
+  let why=whyMap[kind];
+  const reasons=[];
+  if(x.category!=="new_account" && cc.result!=="match") reasons.push(cc.result==="possible"?"account not confirmed (possible match only)":"no matching account found");
+  if(x.confidence<0.7) reasons.push("AI wasn't confident");
+  return {kind,team:TEAMS[kind],cc,flag:reasons.length>0,reasons,label:`→ ${TEAMS[kind].name}`,why};
+}
+
+/* ---------- Draft replies: templates, so nothing is promised automatically ---------- */
+function draftReply(x,r){
+  if(r.kind==="filed") return null;
+  const first=(x.contact.name||"").trim().split(/\s+/)[0];
+  const hi = first&&first.length>1 ? `Dear ${first},` : "Hello,";
+  const sign="\n\nKind regards,\nCustomer Service team";
+  let t=`${hi}\n\nThank you for your message about ${x.topic||"your enquiry"}.`;
+  if(r.kind==="urgent") t+=` I've flagged this to our Urgent desk, who will contact you as a priority${x.contact.phone?` on ${x.contact.phone}`:""}.`;
+  else if(r.kind==="newacc") t+=` Our New Accounts team will be in touch to talk you through setting up an account.`;
+  else t+=` It's with our ${r.team.name} team, who will look into it and come back to you.`;
+  if(x.asks_for_price) t+=`\n\nWe'll confirm current pricing once the team has checked your account terms.`;
+  const miss=missingDetails(x,r.cc);
+  if(miss.length) t+=`\n\nTo help us sort this quickly, could you reply with:\n`+miss.map(k=>"• "+MISSING_LABELS[k]).join("\n");
+  t+=sign;
+  if(/£\s?\d|guarantee|will arrive by|refund of/i.test(t)) throw new Error("Blocked: automated reply contains a price or promise");
+  return t;
+}
+function teamAlert(x,r){
+  if(r.kind==="filed") return null;
+  const who=[x.pharmacy.name,r.cc&&r.cc.acct?r.cc.acct.id:null].filter(Boolean).join(", ")||x.contact.name||"Unknown sender";
+  return `${r.kind==="urgent"?"URGENT – call now: ":"New "+r.team.name+" request: "}${who}. ${x.summary}${x.order_reference?" Ref "+x.order_reference+".":""}${r.flag?" Needs a check: "+r.reasons.join("; ")+".":""}`;
+}
+
+/* ---------- UI ---------- */
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let current=null, view="inbox", sampleFn=null;
+const TRIAGED={}, SENT={};
+function fmt(iso){const d=new Date(iso);return d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})+" "+d.toTimeString().slice(0,5)}
+const TAGCLS={urgent:"t-urgent",cs:"t-cs",returns:"t-ret",accounts:"t-acc",newacc:"t-new"};
+function tagsFor(id,x,r){
+  const t=[];
+  if(r.kind==="filed") t.push(["", "Marketing"]); else t.push([TAGCLS[r.kind], r.team.name]);
+  if(r.flag) t.push(["t-check","Needs a check"]);
+  if(SENT[id]) t.push(["t-cs","Replied"]);
+  return t.map(([c,l])=>`<span class="tag ${c}">${esc(l)}</span>`).join("");
+}
+function renderTabs(){
+  const t=[["inbox","Inbox"],["urgent","Urgent"],["cs","Customer Service"],["returns","Returns"],["accounts","Accounts"],["newacc","New Accounts"]];
+  $("#tabs").innerHTML=t.map(([k,l])=>`<button type="button" class="${view===k?"on":""}" data-v="${k}">${l}${k!=="inbox"?" ("+INBOX.filter(m=>TRIAGED[m.id]&&route(PRE[m.id]).kind===k).length+")":""}</button>`).join("");
+  document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{view=b.dataset.v;current=null;renderTabs();renderInbox();view==="inbox"?home():teamView(view);});
+}
+function renderInbox(){
+  let list=INBOX.slice().sort((a,b)=>b.received.localeCompare(a.received));
+  if(view!=="inbox") list=list.filter(m=>TRIAGED[m.id]&&route(PRE[m.id]).kind===view);
+  $("#inbox").innerHTML = list.length ? list.map(m=>{
+    const x=TRIAGED[m.id]?PRE[m.id]:null, r=x?route(x):null;
+    return `<div class="msg ${current===m.id?"active":""}" data-id="${m.id}"><div class="from">${esc(m.from.replace(/<.*>/,"").trim())}<span>${fmt(m.received)}</span></div><div class="subj">${esc(m.subject)}</div><div class="tags">${r?tagsFor(m.id,x,r):'<span class="tag">Not triaged</span>'}</div></div>`;
+  }).join("") : `<p class="note" style="padding:16px 18px">Nothing here yet. Run triage first.</p>`;
+  document.querySelectorAll(".msg").forEach(el=>el.onclick=()=>show(+el.dataset.id));
+}
+function stats(){
+  const rs=INBOX.filter(m=>TRIAGED[m.id]).map(m=>route(PRE[m.id]));
+  const c=k=>rs.filter(r=>r.kind===k).length;
+  return `<div class="stats"><div class="stat"><b>${rs.length}</b>messages triaged</div><div class="stat"><b>${c("urgent")}</b>urgent, sent to a person</div><div class="stat"><b>${rs.filter(r=>r.kind!=="filed"&&r.kind!=="urgent").length}</b>routed to the right team</div><div class="stat"><b>${rs.filter(r=>r.flag).length}</b>flagged for a data check</div><div class="stat"><b>${c("filed")}</b>marketing filed</div></div>`;
+}
+function home(){
+  const done=Object.keys(TRIAGED).length===INBOX.length;
+  $("#detail").innerHTML=`<div class="banner"><b>Every message to the right team, in minutes.</b><br>A busy shared inbox mixes urgent patient needs, delivery problems, returns, invoices and marketing. This concept reads each one, matches it to the right pharmacy account, routes it, and drafts a reply asking only for what's missing.</div>
+  <div class="runbar"><button id="runBtn" type="button" ${done?"disabled":""}>${done?"Inbox triaged":"▶ Run triage on the inbox"}</button><button id="resetBtn" class="ghost" type="button">Reset</button><span class="note">Processes the ${INBOX.length} sample messages one by one.</span></div>`+
+  (done?stats()+`<div class="btnrow"><button id="testBtn" class="ghost" type="button">✓ Run tests</button>${sampleFn?'<button id="liveTestBtn" class="ghost" type="button">✓ Run tests with a fresh AI reading</button>':""}</div><div id="testOut"></div>`:`<div class="card"><p class="note" style="text-align:center;padding:30px 0">${INBOX.length} messages waiting. One is urgent, one is marketing, and some are missing key details.</p></div>`);
+  $("#runBtn").onclick=runTriage; $("#resetBtn").onclick=()=>location.reload();
+  if(done){ $("#testBtn").onclick=()=>runTests(false); if($("#liveTestBtn")) $("#liveTestBtn").onclick=()=>runTests(true); }
+}
+async function runTriage(){
+  $("#runBtn").disabled=true;
+  for(const m of INBOX.slice().sort((a,b)=>a.received.localeCompare(b.received))){
+    if(TRIAGED[m.id]) continue;
+    $("#runBtn").textContent="Triaging: "+m.subject.slice(0,40)+"…";
+    await new Promise(r=>setTimeout(r,420));
+    TRIAGED[m.id]=true; renderInbox(); renderTabs();
+    const el=document.querySelector(`.msg[data-id="${m.id}"]`); if(el) el.classList.add("fresh");
+  }
+  home();
+}
+function teamView(k){
+  const items=INBOX.filter(m=>TRIAGED[m.id]&&route(PRE[m.id]).kind===k);
+  $("#detail").innerHTML=`<div class="card"><h3>${esc(TEAMS[k].name)} · ${esc(TEAMS[k].desc)}</h3>${items.length?items.map(m=>`<div class="alert" style="margin-bottom:10px">${esc(teamAlert(PRE[m.id],route(PRE[m.id])))}</div>`).join(""):'<p class="note">Nothing for this team yet. Run triage first.</p>'}<p class="note">Each team sees only its own requests, with the key facts pulled out and anything uncertain flagged.</p></div>`;
+}
+function show(id){
+  current=id; renderInbox();
+  const m=INBOX.find(m=>m.id===id);
+  if(!TRIAGED[id]){ $("#detail").innerHTML=`<div class="card"><h3>Incoming · ${esc(fmt(m.received))}</h3><p style="margin:0 0 6px"><b>${esc(m.from)}</b><br>${esc(m.subject)}</p><pre class="raw">${esc(m.body)}</pre><p class="note">Not triaged yet.</p></div>`; return; }
+  const x=PRE[id], r=route(x), reply=draftReply(x,r), alert=teamAlert(x,r), draftOn=$("#draftMode").checked;
+  const miss=r.kind==="filed"?[]:missingDetails(x,r.cc);
+  const cc=r.cc;
+  const ccHtml = cc ? `<p class="${cc.result==="match"?"ok":cc.result==="possible"?"maybe":"no"}">${cc.result==="match"?"Matched: "+esc(cc.acct.name)+" ("+cc.acct.id+")":cc.result==="possible"?"Possible match: "+esc(cc.acct.name)+" ("+cc.acct.id+")":(x.category==="new_account"?"New pharmacy":"No account found")}</p><p class="why">Checked by ${esc(cc.how)}.${cc.result==="possible"?" Not confirmed automatically: a person checks before it's linked to the account.":""}</p>` : `<p class="why">Not needed for this type of message.</p>`;
+  const steps=[`AI reading: <b>${esc(x.category.replace(/_/g," "))}</b> (confidence ${Math.round(x.confidence*100)}%)`];
+  if(r.kind==="filed") steps.push("Filed to the marketing folder","No reply, no alert");
+  else{
+    steps.push(r.kind==="urgent"?"Urgent desk alerted immediately to phone the pharmacy":`Request added to the ${esc(r.team.name)} queue`);
+    if(r.flag) steps.push("Flagged for a person to check: "+esc(r.reasons.join("; ")));
+    steps.push(`Acknowledgement ${draftOn?"saved as a draft for a person to approve":"sent"}`);
+  }
+  $("#detail").innerHTML=`<div class="grid">
+    <div class="card full"><h3>Incoming · ${esc(fmt(m.received))}</h3><p style="margin:0 0 6px"><b>${esc(m.from)}</b><br>${esc(m.subject)}</p><pre class="raw">${esc(m.body)}</pre></div>
+    <div class="card"><h3>Decision</h3><p class="decision">${esc(r.label)}</p><p class="why">${esc(r.why)}</p>${r.flag?`<p class="maybe" style="margin:8px 0 0">Needs a check: ${esc(r.reasons.join("; "))}.</p>`:""}</div>
+    <div class="card"><h3>Account check (data quality)</h3>${ccHtml}</div>
+    <div class="card"><h3>What the AI pulled out</h3><dl>
+      <dt>Pharmacy</dt><dd>${esc([x.pharmacy.name,x.pharmacy.account_number].filter(Boolean).join(" · ")||"—")}</dd>
+      <dt>Contact</dt><dd>${esc([x.contact.name,x.contact.email,x.contact.phone].filter(Boolean).join(" · ")||"—")}</dd>
+      <dt>Reference</dt><dd>${esc(x.order_reference||"—")}</dd>
+      <dt>Products</dt><dd>${x.products&&x.products.length?x.products.map(p=>esc(p.name+" – "+p.quantity)).join("<br>"):"—"}</dd>
+      <dt>Patient urgent</dt><dd>${x.patient_urgent?'<b style="color:var(--red)">Yes</b>':"No"}</dd>
+      ${miss.length?`<dt>Missing</dt><dd class="missing">${miss.map(k=>esc(MISSING_LABELS[k])).join("; ")}</dd>`:""}
+    </dl></div>
+    <div class="card"><h3>What happens</h3><ol class="steps">${steps.map(s=>`<li>${s}</li>`).join("")}</ol></div>
+    ${alert?`<div class="card full"><h3>Alert to the team</h3><div class="alert">${esc(alert)}</div></div>`:""}
+    ${reply?`<div class="card full"><h3>Reply to the pharmacy</h3><div class="draftbar"><span>To: ${esc(x.contact.email)}</span><span class="tag ${SENT[id]||!draftOn?"t-cs":"t-check"}">${SENT[id]?"Sent":draftOn?"Draft – waiting for a person":"Sent automatically"}</span></div>${SENT[id]?`<div class="draft">${esc(SENT[id].text)}</div><p class="sent">Approved and sent by the team at ${esc(SENT[id].at)}.</p>`:draftOn?`<textarea class="draft" id="draftEdit">${esc(reply)}</textarea><div style="margin-top:8px;display:flex;gap:10px;align-items:center"><button id="approveBtn" type="button">Approve and send</button><span class="note">A person checks and can edit every reply. Nothing promises stock, delivery times, credits or prices.</span></div>`:`<div class="draft">${esc(reply)}</div>`}</div>`:""}
+    <div class="card full"><details class="ai"><summary>Show AI output (raw JSON)</summary><p class="note" style="margin:8px 0 0">The AI only reads and extracts. The routing, account check, replies and alerts are decided by plain code from these fields, so they're predictable and testable.</p><pre>${esc(JSON.stringify(x,null,2))}</pre></details></div>
+  </div>`;
+}
+function outcomeOf(x){ const r=route(x); return {kind:r.kind,acct:r.cc?r.cc.result:null,flag:!!r.flag}; }
+async function runTests(live){
+  const box=$("#testOut"), rows=[]; let passed=0;
+  box.innerHTML=`<p class="note">${live?"Re-reading every sample with Claude, then checking…":"Checking…"}</p>`;
+  for(const id of Object.keys(EXPECTED).map(Number)){
+    let x=JSON.parse(JSON.stringify(ORIG[id]));
+    if(live){ try{ const m=INBOX.find(m=>m.id===id); x=await sampleFn.json(EXTRACT_PROMPT+"\n\nMESSAGE:\nFrom: "+m.from+"\nSubject: "+m.subject+"\n\n"+m.body,{modelTier:"default"}); x.pharmacy=x.pharmacy||{}; x.contact=x.contact||{}; x.products=x.products||[]; }catch(e){ rows.push(`<tr><td colspan="3" class="fail">Live call failed: ${esc(e.message||e.code)}</td></tr>`); continue; } }
+    const e=EXPECTED[id], g=outcomeOf(x), keys=["kind","acct","flag"], ok=keys.every(k=>e[k]===g[k]); if(ok) passed++;
+    rows.push(`<tr><td>${esc(INBOX.find(m=>m.id===id).subject.slice(0,44))}</td><td>${keys.map(k=>`${k}: <b>${esc(String(g[k]))}</b>${e[k]!==g[k]?` <span class="fail">(expected ${esc(String(e[k]))})</span>`:""}`).join("<br>")}</td><td class="${ok?"pass":"fail"}">${ok?"PASS":"FAIL"}</td></tr>`);
+    box.innerHTML=`<p><b class="${passed===rows.length?"pass":"fail"}">${passed}/${rows.length} passed</b></p><table class="tests"><tr><th>Message</th><th>Result</th><th></th></tr>${rows.join("")}</table>`;
+  }
+  box.insertAdjacentHTML("beforeend",`<p class="note" style="margin-top:8px">Each sample has an agreed expected outcome. Tests like these run before any rule or prompt change goes live.</p>`);
+}
+document.addEventListener("click",e=>{
+  if(e.target.id==="approveBtn"){ SENT[current]={text:$("#draftEdit").value,at:new Date().toTimeString().slice(0,5)}; renderInbox(); show(current); }
+});
+$("#draftMode").onchange=()=>{ if(current) show(current); };
+(async()=>{ try{ sampleFn = window.claude ? await window.claude.use("sample") : null; }catch(e){ sampleFn=null; } if(!sampleFn) $("#addBtn").style.display="none"; else if(!current&&view==="inbox"&&!$("#testOut")) home(); })();
+$("#addBtn").onclick=()=>{
+  current=null; view="inbox"; renderTabs(); renderInbox();
+  $("#detail").innerHTML=`<div class="card"><h3>Paste any message from a pharmacy</h3><textarea class="own" id="own" placeholder="e.g. Hi, our delivery came without the fridge items..."></textarea><p class="note">Claude reads it with the same prompt; the rules then route it.</p><button id="runOwn" type="button">Triage it</button> <span id="ownStatus" class="note"></span></div>`;
+  $("#runOwn").onclick=async()=>{
+    const body=$("#own").value.trim(); if(!body) return;
+    $("#runOwn").disabled=true; $("#ownStatus").textContent="Reading…";
+    try{
+      const x=await sampleFn.json(EXTRACT_PROMPT+"\n\nMESSAGE:\n"+body,{modelTier:"default"});
+      x.pharmacy=x.pharmacy||{}; x.contact=x.contact||{}; x.products=x.products||[];
+      const id=Math.max(...INBOX.map(m=>m.id))+1;
+      INBOX.push({id,received:new Date().toISOString().slice(0,16),from:(x.contact.name||x.pharmacy.name||"Unknown sender")+(x.contact.email?` <${x.contact.email}>`:""),subject:x.summary||"New message",body});
+      PRE[id]=x; TRIAGED[id]=true; renderTabs(); show(id);
+    }catch(e){ $("#ownStatus").textContent="Couldn't triage that one: "+(e.message||e.code||"error"); $("#runOwn").disabled=false; }
+  };
+};
+renderTabs(); renderInbox(); home();
+</script>
+</body>
+</html>
