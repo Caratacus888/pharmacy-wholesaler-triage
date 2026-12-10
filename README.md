@@ -33,9 +33,19 @@ Message ─▶ Claude reads it ─▶ Account check ─▶ Fixed rules route it 
 | A pharmacy wanting to open an account | New Accounts |
 | Supplier marketing | Filed; nobody disturbed |
 
-Anything with an unconfirmed account or low AI confidence is flagged for a person to check.
+Anything with an unconfirmed account or low AI confidence is flagged for a person to check. A second message about the same order from the same pharmacy is **linked to the existing request** rather than opening a duplicate.
 
-4. **Act.** The team gets a short alert with the key facts, and an acknowledgement is drafted asking only for missing details (account number, order reference, products and quantities).
+4. **Stock check.** Products mentioned are looked up in a mock product list (in stock, low or out), shown to the team for information. Stock is never promised automatically.
+5. **Act.** The team gets a short alert with the key facts, and an acknowledgement is drafted asking only for missing details (account number, order reference, products and quantities).
+
+## Data & quality view
+
+The **Data & quality** tab turns every triaged message into a clean row in an `enquiries` table and shows:
+
+- **Data-quality KPIs:** how many messages matched an account, how many were missing key details, how many were flagged, and duplicates caught.
+- **Charts:** requests by team, and why messages get flagged.
+- **Example SQL** run against the table, such as requests per team (`GROUP BY`), pharmacies missing details, unconfirmed accounts, and duplicate orders (`HAVING COUNT(*) > 1`).
+- **Export to CSV**, ready for Power BI or a spreadsheet.
 
 ## Safeguards
 
@@ -46,7 +56,7 @@ Anything with an unconfirmed account or low AI confidence is flagged for a perso
 
 ## Tested
 
-Each of the 10 sample messages has an agreed expected outcome (team, account match and whether it's flagged). The **Run tests** button checks them all: 10/10 pass.
+Each of the 11 sample messages has an agreed expected outcome (team, account match, whether it's flagged, and whether it's a duplicate). The **Run tests** button checks them all: 11/11 pass.
 
 ## Trying it
 
