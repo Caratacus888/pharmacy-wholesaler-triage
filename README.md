@@ -68,4 +68,4 @@ One self-contained HTML/JavaScript page, no build step. The AI step uses Claude.
 
 ---
 
-Built by [Liam Repiso](https://github.com/Caratacus888) with Claude Code. Adapted from my [AI enquiry triage](https://github.com/Caratacus888/ai-enquiry-triage) prototype.
+Built with Claude Code. Adapted from the [AI enquiry triage](https://github.com/Caratacus888/ai-enquiry-triage) prototype.
